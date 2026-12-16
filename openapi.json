@@ -1,0 +1,654 @@
+{
+  "components": {
+    "schemas": {
+      "ClearResponse": {
+        "properties": {
+          "cleared": {
+            "const": true,
+            "title": "Cleared",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cleared"
+        ],
+        "title": "ClearResponse",
+        "type": "object"
+      },
+      "ErrorBody": {
+        "properties": {
+          "message": {
+            "description": "A plain sentence the front end shows as it is (BR5.6).",
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "ErrorBody",
+        "type": "object"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "const": "ok",
+            "description": "Always `ok` while the back end runs (BR5.3).",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Health",
+        "type": "object"
+      },
+      "LedgerEntry": {
+        "properties": {
+          "entry": {
+            "enum": [
+              "No Action Needed",
+              "Booked",
+              "Contacted",
+              "No response"
+            ],
+            "title": "Entry",
+            "type": "string"
+          },
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "recorded_at": {
+            "format": "date-time",
+            "title": "Recorded At",
+            "type": "string"
+          },
+          "result_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Id"
+          },
+          "source": {
+            "enum": [
+              "coordinator",
+              "file"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "test_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Type"
+          }
+        },
+        "required": [
+          "entry_id",
+          "patient_id",
+          "result_id",
+          "test_type",
+          "entry",
+          "source",
+          "recorded_at"
+        ],
+        "title": "LedgerEntry",
+        "type": "object"
+      },
+      "LedgerResponse": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/LedgerEntry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patient_id",
+          "entries"
+        ],
+        "title": "LedgerResponse",
+        "type": "object"
+      },
+      "LoadReport": {
+        "description": "BR1.5: rows_read = rows_stored + rows_skipped.",
+        "properties": {
+          "rows_read": {
+            "description": "Data rows in the file, header excluded.",
+            "minimum": 0.0,
+            "title": "Rows Read",
+            "type": "integer"
+          },
+          "rows_skipped": {
+            "description": "Rows skipped because patient_id was blank.",
+            "minimum": 0.0,
+            "title": "Rows Skipped",
+            "type": "integer"
+          },
+          "rows_stored": {
+            "description": "Rows kept and stored.",
+            "minimum": 0.0,
+            "title": "Rows Stored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rows_read",
+          "rows_stored",
+          "rows_skipped"
+        ],
+        "title": "LoadReport",
+        "type": "object"
+      },
+      "Mark": {
+        "properties": {
+          "mark": {
+            "enum": [
+              "No Action Needed",
+              "Booked",
+              "Contacted",
+              "No response"
+            ],
+            "title": "Mark",
+            "type": "string"
+          },
+          "mark_id": {
+            "title": "Mark Id",
+            "type": "string"
+          },
+          "marked_at": {
+            "format": "date-time",
+            "title": "Marked At",
+            "type": "string"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mark_id",
+          "result_id",
+          "mark",
+          "marked_at"
+        ],
+        "title": "Mark",
+        "type": "object"
+      },
+      "MarkRequest": {
+        "properties": {
+          "mark": {
+            "enum": [
+              "No Action Needed",
+              "Booked",
+              "Contacted",
+              "No response"
+            ],
+            "title": "Mark",
+            "type": "string"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result_id",
+          "mark"
+        ],
+        "title": "MarkRequest",
+        "type": "object"
+      },
+      "UndoResponse": {
+        "properties": {
+          "undone": {
+            "const": true,
+            "title": "Undone",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "undone"
+        ],
+        "title": "UndoResponse",
+        "type": "object"
+      },
+      "WorklistItem": {
+        "description": "One stored Result the team catalogue labels Abnormal (BR3.1, BR3.3).",
+        "properties": {
+          "band": {
+            "const": "Abnormal",
+            "title": "Band",
+            "type": "string"
+          },
+          "date_resulted": {
+            "description": "Year-month-day, exactly as read from the file.",
+            "title": "Date Resulted",
+            "type": "string"
+          },
+          "patient_id": {
+            "title": "Patient Id",
+            "type": "string"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          },
+          "test_type": {
+            "title": "Test Type",
+            "type": "string"
+          },
+          "unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit"
+          },
+          "value": {
+            "description": "Exactly as read from the file.",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result_id",
+          "patient_id",
+          "patient_name",
+          "test_type",
+          "value",
+          "unit",
+          "band",
+          "date_resulted"
+        ],
+        "title": "WorklistItem",
+        "type": "object"
+      },
+      "WorklistResponse": {
+        "properties": {
+          "items": {
+            "description": "In BR3.2 order.",
+            "items": {
+              "$ref": "#/components/schemas/WorklistItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "results_stored": {
+            "description": "How many Results are stored, so an empty list can say why (BR3.4).",
+            "minimum": 0.0,
+            "title": "Results Stored",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "results_stored"
+        ],
+        "title": "WorklistResponse",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Shared contract between the ResultLoop front end and back end. Synthetic data only. Bands are demo sorting labels from the team catalogue, never a clinical judgement.",
+    "title": "ResultLoop API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "description": "Answers 200 `{status: \"ok\"}` while the back end runs. Does not touch the database (BR5.3).",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          }
+        },
+        "summary": "Health check"
+      }
+    },
+    "/marks": {
+      "post": {
+        "description": "Records a coordinator's mark on a Result. Answers 501 until U4 builds it.",
+        "operationId": "create_mark_marks_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mark"
+                }
+              }
+            },
+            "description": "Marked."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not implemented yet (BR5.2)."
+          }
+        },
+        "summary": "Mark a result (built in U4)"
+      }
+    },
+    "/marks/{mark_id}": {
+      "delete": {
+        "description": "Undoes a mark. Answers 501 until U4 builds it.",
+        "operationId": "undo_mark_marks__mark_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "mark_id",
+            "required": true,
+            "schema": {
+              "title": "Mark Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndoResponse"
+                }
+              }
+            },
+            "description": "Undone."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not implemented yet (BR5.2)."
+          }
+        },
+        "summary": "Undo a mark (built in U4)"
+      }
+    },
+    "/patients/{patient_id}/ledger": {
+      "get": {
+        "description": "A patient's ledger entries. Answers 501 until U4 builds it.",
+        "operationId": "patient_ledger_patients__patient_id__ledger_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "patient_id",
+            "required": true,
+            "schema": {
+              "title": "Patient Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerResponse"
+                }
+              }
+            },
+            "description": "The ledger."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not implemented yet (BR5.2)."
+          }
+        },
+        "summary": "Patient ledger (built in U4)"
+      }
+    },
+    "/results/clear": {
+      "post": {
+        "description": "Removes all results, marks and ledgers. Answers 501 until U2 builds it.",
+        "operationId": "clear_results_results_clear_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearResponse"
+                }
+              }
+            },
+            "description": "Cleared."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          },
+          "501": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not implemented yet (BR5.2)."
+          }
+        },
+        "summary": "Clear all results (built in U2)"
+      }
+    },
+    "/results/load": {
+      "post": {
+        "description": "Loads a CSV results file with a `patient_id` header and replaces every stored Result (BR1.1, BR1.2). Rows with a blank `patient_id` are skipped and counted (BR1.3). Files over 5 MB or 5,000 data rows are refused (BR1.6). A failed load changes nothing (BR4.2). U2 adds the `mode` parameter and more report fields.",
+        "operationId": "load_results_results_load_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "description": "The CSV results file (synthetic data only).",
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoadReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused: the request or file could not be used."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused: files are limited to 5 MB and 5,000 rows (BR1.6)."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          }
+        },
+        "summary": "Load results"
+      }
+    },
+    "/worklist": {
+      "get": {
+        "description": "Stored Results the team catalogue labels Abnormal (BR3.1), ordered by result date, patient ID, test type and row number (BR3.2), plus `results_stored` so an empty list can say why (BR3.4). U2-U4 add item fields and a `clinician` filter.",
+        "operationId": "worklist_worklist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorklistResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          }
+        },
+        "summary": "Worklist"
+      }
+    }
+  }
+}

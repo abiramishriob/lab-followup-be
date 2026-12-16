@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# ResultLoop: local database folder (RESULTLOOP_DB_PATH default)
+data/
+
+# Personal, per-machine files
+.DS_Store
+.claude/settings.local.json
+CLAUDE.local.md
+*.code-workspace
