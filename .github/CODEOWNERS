@@ -1,0 +1,4 @@
+# The shared API contract is owned jointly by the front-end and back-end
+# developers (team practices): any change to it asks both sides for review.
+# Placeholder handles: replace them with your real GitHub team or user handles.
+/openapi.json @YOUR-ORG/frontend-developers @YOUR-ORG/backend-developers
