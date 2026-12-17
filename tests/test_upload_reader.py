@@ -46,6 +46,11 @@ async def _chunks(data: bytes, size: int = CHUNK):
 
 
 def read(data: bytes, content_type: str = CONTENT_TYPE) -> bytes:
+    body, _mode = asyncio.run(read_csv_upload(_chunks(data), content_type))
+    return body
+
+
+def read_with_mode(data: bytes, content_type: str = CONTENT_TYPE) -> tuple[bytes, str | None]:
     return asyncio.run(read_csv_upload(_chunks(data), content_type))
 
 
@@ -95,6 +100,18 @@ def asgi_app(app_factory):
 def test_normal_small_body_returns_the_file_bytes():
     content = b"patient_id,value\r\nSYN-0001,8.9\r\n"
     assert read(multipart_body([("note", b"ignored"), ("file", content)])) == content
+
+
+def test_mode_field_is_captured_alongside_the_file():
+    content = b"patient_id,value\r\nSYN-0001,8.9\r\n"
+    body, mode = read_with_mode(multipart_body([("mode", b"add_on_top"), ("file", content)]))
+    assert (body, mode) == (content, "add_on_top")
+
+
+def test_mode_field_is_none_when_absent():
+    content = b"patient_id\r\nSYN-0001\r\n"
+    _body, mode = read_with_mode(multipart_body([("file", content)]))
+    assert mode is None
 
 
 def test_no_file_part_is_refused():

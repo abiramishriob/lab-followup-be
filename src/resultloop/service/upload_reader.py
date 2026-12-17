@@ -37,14 +37,22 @@ class _TooLarge(Exception):
     pass
 
 
+_OTHER_FIELD_CAP_BYTES = 256  # plenty for a short enum value such as `mode`
+
+
 class _FilePartCollector:
-    """Parser callbacks that keep the bytes of the one part named ``file``."""
+    """Parser callbacks that keep the bytes of the ``file`` part and, for U2,
+    the raw text of any other named form field small enough to matter (the
+    ``mode`` field, BR7.1), since the whole body is read exactly once.
+    """
 
     def __init__(self) -> None:
         self.file_parts = 0
         self.file_complete = False
         self.data = bytearray()
+        self.other_fields: dict[str, bytearray] = {}
         self._in_file = False
+        self._part_name: bytes | None = None
         self._header_field = bytearray()
         self._header_value = bytearray()
         self._disposition: bytes | None = None
@@ -62,6 +70,7 @@ class _FilePartCollector:
 
     def _on_part_begin(self) -> None:
         self._in_file = False
+        self._part_name = None
         self._disposition = None
         self._header_field.clear()
         self._header_value.clear()
@@ -80,21 +89,31 @@ class _FilePartCollector:
 
     def _on_headers_finished(self) -> None:
         _kind, options = parse_options_header(self._disposition)
-        if options.get(b"name") == b"file":
+        name = options.get(b"name")
+        if name == b"file":
             self.file_parts += 1
             self._in_file = self.file_parts == 1
+        elif name is not None:
+            self._part_name = name
 
     def _on_part_data(self, data: bytes, start: int, end: int) -> None:
-        if not self._in_file:
-            return  # other form fields are counted in the body cap and dropped
-        self.data += data[start:end]
-        if len(self.data) > FILE_CAP_BYTES:
-            raise _TooLarge
+        if self._in_file:
+            self.data += data[start:end]
+            if len(self.data) > FILE_CAP_BYTES:
+                raise _TooLarge
+            return
+        if self._part_name is None:
+            return  # an unnamed part is counted in the body cap and dropped
+        name = self._part_name.decode("utf-8", errors="replace")
+        buffer = self.other_fields.setdefault(name, bytearray())
+        if len(buffer) < _OTHER_FIELD_CAP_BYTES:
+            buffer += data[start:end]
 
     def _on_part_end(self) -> None:
         if self._in_file:
             self.file_complete = True
         self._in_file = False
+        self._part_name = None
 
 
 def _boundary(content_type: str | None) -> bytes:
@@ -115,8 +134,13 @@ async def _drain(chunks: AsyncIterator[bytes], already_read: int) -> None:
     raise LoadRefused(413, LIMIT_MESSAGE)
 
 
-async def read_csv_upload(chunks: AsyncIterator[bytes], content_type: str | None) -> bytes:
-    """Return the bytes of the single ``file`` part, or raise ``LoadRefused``."""
+async def read_csv_upload(
+    chunks: AsyncIterator[bytes], content_type: str | None
+) -> tuple[bytes, str | None]:
+    """Return the bytes of the single ``file`` part and the raw ``mode``
+    field (if any), or raise ``LoadRefused``. ``mode`` is returned exactly as
+    read, untrimmed and unvalidated (BR7.1 validation is the loader's job).
+    """
     boundary = _boundary(content_type)
     collector = _FilePartCollector()
     try:
@@ -142,4 +166,6 @@ async def read_csv_upload(chunks: AsyncIterator[bytes], content_type: str | None
 
     if collector.file_parts != 1 or not collector.file_complete:
         raise LoadRefused(400, NO_FILE_MESSAGE)
-    return bytes(collector.data)
+    mode_bytes = collector.other_fields.get("mode")
+    mode = mode_bytes.decode("utf-8", errors="replace") if mode_bytes is not None else None
+    return bytes(collector.data), mode

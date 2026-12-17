@@ -5,7 +5,7 @@ import logging
 import pytest
 from fastapi.testclient import TestClient
 
-from conftest import build_csv, five_row_csv, synthetic_row, upload
+from conftest import build_csv, five_row_csv, matching_row, synthetic_row, upload
 from resultloop.errors import StorageError
 from resultloop.logging_setup import APP_LOGGER, JsonFormatter
 
@@ -53,26 +53,75 @@ def test_request_id_header_matches_the_logged_request(client, log_lines):
 
 
 def test_load_event_per_outcome(client, log_lines, monkeypatch):
-    upload(client, five_row_csv())
-    upload(client, "name\r\nTest Patient A\r\n")
+    upload(client, five_row_csv(), mode="clear_existing")
+    upload(client, "name\r\nTest Patient A\r\n", mode="clear_existing")
     monkeypatch.setattr(
         client.app.state.repository,
-        "replace_all",
-        lambda _rows: (_ for _ in ()).throw(StorageError("Storing the loaded results failed.")),
+        "apply_load",
+        lambda _plan: (_ for _ in ()).throw(StorageError("Storing the loaded results failed.")),
     )
-    upload(client, five_row_csv())
+    upload(client, five_row_csv(), mode="clear_existing")
     loads = _events(log_lines(), "load")
     assert [line["outcome"] for line in loads] == ["stored", "refused", "failed"]
     stored, refused, failed = loads
     assert (stored["rows_read"], stored["rows_stored"], stored["rows_skipped"]) == (5, 5, 0)
     assert stored["level"] == "info" and "message" not in stored
-    assert refused["message"] == "The file has no patient_id column."
+    assert refused["message"] == "The file is missing its header row or the patient_id column."
     assert failed["level"] == "warning"
     assert failed["message"] == "The file could not be loaded. Nothing was changed."
     assert failed["rows_stored"] == 0
     assert all(line["request_id"] for line in loads)
     (error,) = _events(log_lines(), "error")
     assert error["error_type"] == "StorageError"
+
+
+# ---- U2: mode, the five new counts, and NFR9.9-9.11 (never a row value) ----
+
+
+def test_mixed_outcome_load_event_carries_all_ten_fields(client, log_lines):
+    upload(client, build_csv([synthetic_row(1, value="13.5")]), mode="clear_existing")
+    rows = [
+        matching_row(1, value="8.9"),
+        synthetic_row(2),
+        synthetic_row(3, patient_id=""),
+        synthetic_row(4, test_type="Unknown Test"),
+    ]
+    upload(client, build_csv(rows), mode="add_on_top")
+    (loaded,) = [line for line in _events(log_lines(), "load") if line["mode"] == "add_on_top"]
+    for key in (
+        "request_id",
+        "mode",
+        "rows_read",
+        "rows_stored",
+        "rows_skipped",
+        "results_added",
+        "results_updated",
+        "rows_rejected",
+        "rows_flagged",
+        "outcome",
+    ):
+        assert key in loaded, key
+    assert loaded["rows_rejected"] == 1  # a count, never the per-row list (NFR9.10)
+    assert isinstance(loaded["rows_rejected"], int)
+
+
+def test_load_event_never_carries_a_row_number_reason_or_field_value(client, log_lines):
+    rows = [
+        synthetic_row(1, patient_name="Test Patient Zebracorn", value="8.123"),
+        synthetic_row(2, patient_id=""),  # rejected; reason text must not leak
+        synthetic_row(3, test_type="Unknown Test"),  # flagged; reason text must not leak
+    ]
+    upload(client, build_csv(rows), mode="clear_existing")
+    text = log_lines.raw.getvalue()
+    for secret in ("Zebracorn", "8.123", "No patient ID", "Unknown test type"):
+        assert secret not in text
+
+
+@pytest.mark.parametrize("mode", ["clear_existing", "add_on_top"])
+def test_logged_mode_matches_the_requested_mode(client, log_lines, mode):
+    upload(client, five_row_csv(), mode=mode)
+    (loaded,) = _events(log_lines(), "load")
+    assert loaded["mode"] == mode
 
 
 def test_no_patient_name_or_value_appears(client, log_lines):

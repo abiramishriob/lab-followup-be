@@ -1,3 +1,4 @@
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -59,12 +60,14 @@ def test_tables_and_index_created(db_path: Path):
     storage = open_storage(db_path)
     try:
         inspector = inspect(storage.read)
-        assert inspector.get_table_names() == ["results"]
+        assert set(inspector.get_table_names()) == {"results", "ledger_entries"}
         columns = {c["name"]: c for c in inspector.get_columns("results")}
-        assert len(columns) == 19  # result_id, row_number, 16 template columns, band
+        # result_id, row_number, 16 template columns, band, missing_information (U2).
+        assert len(columns) == 20
         assert columns["patient_id"]["nullable"] is False
         assert columns["band"]["nullable"] is False
         assert columns["patient_name"]["nullable"] is True
+        assert columns["missing_information"]["nullable"] is False
         indexes = {ix["name"]: ix["column_names"] for ix in inspector.get_indexes("results")}
         assert indexes["ix_results_worklist"] == [
             "band",
@@ -73,6 +76,54 @@ def test_tables_and_index_created(db_path: Path):
             "test_type",
             "row_number",
         ]
+        assert indexes["ix_results_match"] == ["patient_id", "test_type", "date_ordered", "lab"]
+    finally:
+        storage.dispose()
+
+
+def test_ledger_entries_table_and_index_created(db_path: Path):
+    storage = open_storage(db_path)
+    try:
+        inspector = inspect(storage.read)
+        columns = {c["name"]: c for c in inspector.get_columns("ledger_entries")}
+        assert set(columns) == {
+            "entry_id",
+            "patient_id",
+            "result_id",
+            "test_type",
+            "entry",
+            "source",
+            "recorded_at",
+        }
+        assert columns["patient_id"]["nullable"] is False
+        assert columns["result_id"]["nullable"] is True
+        assert columns["source"]["nullable"] is False
+        indexes = {ix["name"]: ix["column_names"] for ix in inspector.get_indexes("ledger_entries")}
+        assert indexes["ix_ledger_result_source"] == ["result_id", "source"]
+    finally:
+        storage.dispose()
+
+
+def test_reopening_a_u1_shaped_database_creates_ledger_entries(db_path: Path, tmp_path: Path):
+    """Idempotent ``create_all`` on a pre-existing U1-shaped file (no
+    ``ledger_entries`` table and no ``missing_information`` column yet) still
+    succeeds and creates the missing table.
+    """
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    raw = sqlite3.connect(db_path)
+    try:
+        raw.execute(
+            "CREATE TABLE results (result_id TEXT PRIMARY KEY, row_number INTEGER NOT NULL, "
+            "patient_id TEXT NOT NULL, band TEXT NOT NULL)"
+        )
+        raw.commit()
+    finally:
+        raw.close()
+    storage = open_storage(db_path)
+    try:
+        inspector = inspect(storage.read)
+        assert "ledger_entries" in inspector.get_table_names()
+        assert "results" in inspector.get_table_names()
     finally:
         storage.dispose()
 

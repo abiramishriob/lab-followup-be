@@ -30,6 +30,7 @@ NOT_FOUND_MESSAGE = "Not found."
 METHOD_NOT_ALLOWED_MESSAGE = "Method not allowed."
 INVALID_REQUEST_MESSAGE = "The request was not valid."
 NOT_IMPLEMENTED_MESSAGE = "Not implemented yet"  # BR5.2
+MODE_MESSAGE = "A load must say whether to clear existing results or add on top."  # BR7.1
 
 
 class StorageError(Exception):

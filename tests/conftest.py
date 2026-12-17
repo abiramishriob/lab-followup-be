@@ -53,6 +53,23 @@ def synthetic_row(index: int = 1, **overrides: str) -> dict[str, str]:
     return row
 
 
+def matching_row(index: int = 1, **overrides: str) -> dict[str, str]:
+    """A file row that matches a ``synthetic_row`` of the same index (BR7.3:
+    patient_id, test_type, date_ordered and lab identical), with every other
+    field blank unless overridden, so a load exercises BR7.4's "blank incoming
+    fields keep the stored value" merge.
+    """
+    row = {column: "" for column in TEMPLATE_COLUMNS}
+    row.update(
+        patient_id=f"SYN-{index:04d}",
+        test_type="Haemoglobin",
+        date_ordered="2026-12-01",
+        lab="Synthetic Lab",
+    )
+    row.update(overrides)
+    return row
+
+
 def build_csv(
     rows: list[dict[str, str]], columns: tuple[str, ...] | list[str] = TEMPLATE_COLUMNS
 ) -> str:
@@ -154,13 +171,25 @@ def client(app_factory: Callable[..., Any]) -> Iterator[Any]:
 
 
 def upload(
-    client: Any, text: str | bytes, *, field: str = "file", origin: str | None = None
+    client: Any,
+    text: str | bytes,
+    *,
+    field: str = "file",
+    origin: str | None = None,
+    mode: str | None = "clear_existing",
 ) -> Any:
-    """POST a CSV to /results/load as multipart form data."""
+    """POST a CSV to /results/load as multipart form data.
+
+    ``mode`` defaults to ``"clear_existing"`` so every call written before U2
+    keeps its old, always-replace meaning unless a test passes ``mode``
+    explicitly (U2's new default parameter; pass ``mode=None`` to omit it).
+    """
     content = text.encode("utf-8") if isinstance(text, str) else text
     headers = {"Origin": origin} if origin else {}
+    data = {"mode": mode} if mode is not None else {}
     return client.post(
         "/results/load",
         files={field: ("synthetic.csv", content, "text/csv")},
+        data=data,
         headers=headers,
     )
