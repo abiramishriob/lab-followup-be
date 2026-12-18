@@ -25,6 +25,7 @@ def test_every_endpoint_is_declared_with_its_fields(client):
         ("/results/load", "post"),
         ("/worklist", "get"),
         ("/results/clear", "post"),
+        ("/results/{result_id}", "get"),
         ("/marks", "post"),
         ("/marks/{mark_id}", "delete"),
         ("/patients/{patient_id}/ledger", "get"),
@@ -35,8 +36,33 @@ def test_every_endpoint_is_declared_with_its_fields(client):
         "rows_read",
         "rows_stored",
         "rows_skipped",
+        "results_added",
+        "results_updated",
+        "rows_rejected",
+        "rows_flagged",
     }
+    assert set(components["RejectedRow"]["properties"]) == {"row_number", "reason"}
     assert set(components["WorklistResponse"]["properties"]) == {"items", "results_stored"}
+    assert set(components["WorklistItem"]["properties"]) == {
+        "result_id",
+        "patient_id",
+        "patient_name",
+        "test_type",
+        "value",
+        "unit",
+        "band",
+        "lab",
+        "lab_range",
+        "ordering_clinician",
+        "date_ordered",
+        "days_overdue",
+        "score",
+        "score_parts",
+        "reason",
+        "next_step",
+        "unanswered_contacts",
+    }
+    assert set(components["ScorePartSchema"]["properties"]) == {"part", "points"}
     assert set(components["MarkRequest"]["properties"]) == {"result_id", "mark"}
     assert set(components["Mark"]["properties"]) == {"mark_id", "result_id", "mark", "marked_at"}
     assert set(components["LedgerResponse"]["properties"]) == {"patient_id", "entries"}
@@ -45,6 +71,8 @@ def test_every_endpoint_is_declared_with_its_fields(client):
     }  # fmt: skip
     upload_schema = paths["/results/load"]["post"]["requestBody"]["content"]["multipart/form-data"]
     assert upload_schema["schema"]["properties"]["file"]["format"] == "binary"
+    assert upload_schema["schema"]["properties"]["mode"]["enum"] == ["clear_existing", "add_on_top"]
+    assert upload_schema["schema"]["required"] == ["file", "mode"]
     assert paths["/marks"]["post"]["requestBody"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/MarkRequest"
     }

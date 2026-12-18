@@ -16,10 +16,10 @@ def test_404_and_405_give_the_message_shape(client):
 
 
 def test_unexpected_exception_gives_plain_500(client, monkeypatch):
-    def explode(_repository):
+    def explode(*_args, **_kwargs):
         raise RuntimeError("boom with internal detail")
 
-    monkeypatch.setattr(routes, "get_worklist", explode)
+    monkeypatch.setattr(client.app.state.repository, "read_open_items", explode)
     response = client.get("/worklist")
     assert response.status_code == 500
     assert response.json() == {"message": "The server could not complete the request."}
@@ -31,10 +31,10 @@ def test_cross_origin_500_carries_allow_origin_and_request_id(client, monkeypatc
     repository = client.app.state.repository
     if failure == "storage":
 
-        def broken(_rows):
+        def broken(_plan):
             raise StorageError("Storing the loaded results failed.")
 
-        monkeypatch.setattr(repository, "replace_all", broken)
+        monkeypatch.setattr(repository, "apply_load", broken)
         expected = "The file could not be loaded. Nothing was changed."
     else:
 

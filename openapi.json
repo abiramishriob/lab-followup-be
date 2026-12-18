@@ -134,13 +134,39 @@
         "type": "object"
       },
       "LoadReport": {
-        "description": "BR1.5: rows_read = rows_stored + rows_skipped.",
+        "description": "BR10.2: rows_read = results_added + results_updated + len(rows_rejected).",
         "properties": {
+          "results_added": {
+            "description": "Rows stored as a new Result, no match found (U2).",
+            "minimum": 0.0,
+            "title": "Results Added",
+            "type": "integer"
+          },
+          "results_updated": {
+            "description": "Rows matched to a stored Result and merged into it (U2).",
+            "minimum": 0.0,
+            "title": "Results Updated",
+            "type": "integer"
+          },
+          "rows_flagged": {
+            "description": "Stored rows (added or updated) with a non-empty missing_information (U2).",
+            "minimum": 0.0,
+            "title": "Rows Flagged",
+            "type": "integer"
+          },
           "rows_read": {
             "description": "Data rows in the file, header excluded.",
             "minimum": 0.0,
             "title": "Rows Read",
             "type": "integer"
+          },
+          "rows_rejected": {
+            "description": "Rows not stored at all, with their reason (U2).",
+            "items": {
+              "$ref": "#/components/schemas/RejectedRow"
+            },
+            "title": "Rows Rejected",
+            "type": "array"
           },
           "rows_skipped": {
             "description": "Rows skipped because patient_id was blank.",
@@ -149,7 +175,7 @@
             "type": "integer"
           },
           "rows_stored": {
-            "description": "Rows kept and stored.",
+            "description": "Rows kept and stored (results_added + results_updated).",
             "minimum": 0.0,
             "title": "Rows Stored",
             "type": "integer"
@@ -158,7 +184,10 @@
         "required": [
           "rows_read",
           "rows_stored",
-          "rows_skipped"
+          "rows_skipped",
+          "results_added",
+          "results_updated",
+          "rows_flagged"
         ],
         "title": "LoadReport",
         "type": "object"
@@ -222,6 +251,56 @@
         "title": "MarkRequest",
         "type": "object"
       },
+      "RejectedRow": {
+        "description": "One data row that could not be stored at all (BR8.5; U2).",
+        "properties": {
+          "reason": {
+            "description": "U2's only rejection reason: \"No patient ID\".",
+            "title": "Reason",
+            "type": "string"
+          },
+          "row_number": {
+            "description": "The row's line in the file, header counted as row 1.",
+            "minimum": 2.0,
+            "title": "Row Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row_number",
+          "reason"
+        ],
+        "title": "RejectedRow",
+        "type": "object"
+      },
+      "ScorePartSchema": {
+        "description": "One line of a priority score's breakdown (entities.md ScorePart; FR8.3,\n\"Why this rank\"). A part with 0 points is never included (BR14.1).",
+        "properties": {
+          "part": {
+            "enum": [
+              "Test weight",
+              "Band",
+              "Retest ordered",
+              "Days overdue",
+              "Missing information",
+              "Unanswered contacts"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "points": {
+            "minimum": 0.0,
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "part",
+          "points"
+        ],
+        "title": "ScorePartSchema",
+        "type": "object"
+      },
       "UndoResponse": {
         "properties": {
           "undone": {
@@ -237,17 +316,89 @@
         "type": "object"
       },
       "WorklistItem": {
-        "description": "One stored Result the team catalogue labels Abnormal (BR3.1, BR3.3).",
+        "description": "One open Result (U1's Abnormal-only shape, grown by U3 to every open\nitem: BR12, fully scored (BR14), reasoned and ordered (BR15, BR16)). The\nsame shape serves both the worklist list and item detail (BR17.3, Q1);\nrecomputed fresh on every read, never persisted (logical-components.md).",
         "properties": {
           "band": {
-            "const": "Abnormal",
-            "title": "Band",
+            "anyOf": [
+              {
+                "enum": [
+                  "Normal",
+                  "Borderline",
+                  "Abnormal"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Omitted/null for an Unbanded item that is open only because it is flagged for missing information (BR12.4, entities.md).",
+            "title": "Band"
+          },
+          "date_ordered": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Year-month-day, exactly as read from the file.",
+            "title": "Date Ordered"
+          },
+          "days_overdue": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Present only when overdue by either clock (BR13.1-BR13.3).",
+            "title": "Days Overdue"
+          },
+          "lab": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lab's own name.",
+            "title": "Lab"
+          },
+          "lab_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The lab's own printed range, for information only; never bands (BR11.2).",
+            "title": "Lab Range"
+          },
+          "next_step": {
+            "description": "The FR9 step of the first matching condition, or the unanswered-calls override (BR16.2).",
+            "title": "Next Step",
             "type": "string"
           },
-          "date_resulted": {
-            "description": "Year-month-day, exactly as read from the file.",
-            "title": "Date Resulted",
-            "type": "string"
+          "ordering_clinician": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordering Clinician"
           },
           "patient_id": {
             "title": "Patient Id",
@@ -264,13 +415,45 @@
             ],
             "title": "Patient Name"
           },
+          "reason": {
+            "description": "FR9 phrases joined by '; ', in FR9's table order (BR16.1).",
+            "title": "Reason",
+            "type": "string"
+          },
           "result_id": {
             "title": "Result Id",
             "type": "string"
           },
+          "score": {
+            "description": "Sum of score_parts' points (BR14.1); 0 for a Normal, complete, on-time item (BR14.8).",
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "score_parts": {
+            "description": "Only the parts with points > 0 (BR14.1).",
+            "items": {
+              "$ref": "#/components/schemas/ScorePartSchema"
+            },
+            "title": "Score Parts",
+            "type": "array"
+          },
           "test_type": {
             "title": "Test Type",
             "type": "string"
+          },
+          "unanswered_contacts": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The patient's unanswered-contact count (BR14.7); omitted/null while 0 (always 0 until U4 ships).",
+            "title": "Unanswered Contacts"
           },
           "unit": {
             "anyOf": [
@@ -296,8 +479,9 @@
           "test_type",
           "value",
           "unit",
-          "band",
-          "date_resulted"
+          "score",
+          "reason",
+          "next_step"
         ],
         "title": "WorklistItem",
         "type": "object"
@@ -305,7 +489,7 @@
       "WorklistResponse": {
         "properties": {
           "items": {
-            "description": "In BR3.2 order.",
+            "description": "In BR15.1 order.",
             "items": {
               "$ref": "#/components/schemas/WorklistItem"
             },
@@ -313,7 +497,7 @@
             "type": "array"
           },
           "results_stored": {
-            "description": "How many Results are stored, so an empty list can say why (BR3.4).",
+            "description": "How many Results are stored, so an empty list can say why (BR17.2).",
             "minimum": 0.0,
             "title": "Results Stored",
             "type": "integer"
@@ -515,7 +699,7 @@
     },
     "/results/clear": {
       "post": {
-        "description": "Removes all results, marks and ledgers. Answers 501 until U2 builds it.",
+        "description": "Reserved for a future unit that needs clearing as its own call. U2 builds Clear existing as `mode=clear_existing` on `POST /results/load` instead (BR7.1, BR7.2), so this endpoint still answers 501 and changes nothing.",
         "operationId": "clear_results_results_clear_post",
         "responses": {
           "200": {
@@ -549,12 +733,12 @@
             "description": "Not implemented yet (BR5.2)."
           }
         },
-        "summary": "Clear all results (built in U2)"
+        "summary": "Clear all results (reserved; not built)"
       }
     },
     "/results/load": {
       "post": {
-        "description": "Loads a CSV results file with a `patient_id` header and replaces every stored Result (BR1.1, BR1.2). Rows with a blank `patient_id` are skipped and counted (BR1.3). Files over 5 MB or 5,000 data rows are refused (BR1.6). A failed load changes nothing (BR4.2). U2 adds the `mode` parameter and more report fields.",
+        "description": "Loads a CSV results file with a `patient_id` header and a `mode` (`clear_existing` or `add_on_top`, BR7.1). `clear_existing` replaces every stored Result (BR7.2); `add_on_top` matches each row to a stored Result by patient_id, test_type, date_ordered and lab and merges non-blank fields onto it (BR7.3, BR7.4). A row with a blank `patient_id` is rejected and the load continues (BR8.5). Files over 5 MB or 5,000 data rows are refused (BR8.4). A failed load changes nothing (BR8.6).",
         "operationId": "load_results_results_load_post",
         "requestBody": {
           "content": {
@@ -565,10 +749,19 @@
                     "description": "The CSV results file (synthetic data only).",
                     "format": "binary",
                     "type": "string"
+                  },
+                  "mode": {
+                    "description": "clear_existing removes all stored Results, Marks and LedgerEntries before the file's rows are stored (BR7.2); add_on_top keeps everything stored and matches duplicates (BR7.3).",
+                    "enum": [
+                      "clear_existing",
+                      "add_on_top"
+                    ],
+                    "type": "string"
                   }
                 },
                 "required": [
-                  "file"
+                  "file",
+                  "mode"
                 ],
                 "type": "object"
               }
@@ -621,10 +814,78 @@
         "summary": "Load results"
       }
     },
+    "/results/{result_id}": {
+      "get": {
+        "description": "One Result by id, in the same WorklistItem shape as a worklist row (BR17.3), open or not (Q1). 404 when the id does not name a stored Result.",
+        "operationId": "result_detail_results__result_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorklistItem"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No stored Result has that id."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          }
+        },
+        "summary": "Item detail"
+      }
+    },
     "/worklist": {
       "get": {
-        "description": "Stored Results the team catalogue labels Abnormal (BR3.1), ordered by result date, patient ID, test type and row number (BR3.2), plus `results_stored` so an empty list can say why (BR3.4). U2-U4 add item fields and a `clinician` filter.",
+        "description": "Every open Result (BR12.1-BR12.6), banded (BR11.1), scored and reasoned (BR14, BR16), in BR15.1 order, plus `results_stored` so an empty list can say why (BR17.2). An optional `clinician` query parameter narrows the list to one ordering_clinician, keeping the ranked order (BR17.1); omitted or `All` returns every clinician's items.",
         "operationId": "worklist_worklist_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "clinician",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Clinician"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

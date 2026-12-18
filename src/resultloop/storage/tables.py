@@ -1,6 +1,7 @@
-"""Table definitions (SQLAlchemy Core). The ``results`` table is the only stored
-entity in U1 (entities.md, Result). Mark and LedgerEntry exist only as contract
-shapes until U4 (BR5.2).
+"""Table definitions (SQLAlchemy Core). ``results`` is U1's only stored entity
+(entities.md, Result). U2 adds ``results.missing_information`` (BR9.1) and the
+``ledger_entries`` table (entities.md LedgerEntry; U1 declared the shape with
+no storage). Mark exists only as a contract shape until U4 (BR5.2).
 """
 
 from __future__ import annotations
@@ -29,7 +30,7 @@ TEMPLATE_COLUMNS: tuple[str, ...] = (
     "contact_outcome",
 )
 
-BANDS: tuple[str, ...] = ("Abnormal", "NotAbnormal", "Unbanded")
+BANDS: tuple[str, ...] = ("Normal", "Borderline", "Abnormal", "Unbanded")
 
 results = Table(
     "results",
@@ -39,8 +40,10 @@ results = Table(
     Column("patient_id", Text, nullable=False),
     *(Column(name, Text, nullable=True) for name in TEMPLATE_COLUMNS if name != "patient_id"),
     Column("band", Text, nullable=False),
+    # U2: BR9.1's flag list, JSON-encoded (entities.md Result.missing_information).
+    Column("missing_information", Text, nullable=False, server_default="[]"),
     CheckConstraint(
-        "band IN ('Abnormal', 'NotAbnormal', 'Unbanded')",
+        "band IN ('Normal', 'Borderline', 'Abnormal', 'Unbanded')",
         name="ck_results_band",
     ),
 )
@@ -54,4 +57,40 @@ ix_results_worklist = Index(
     results.c.patient_id,
     results.c.test_type,
     results.c.row_number,
+)
+
+# U2: the Add-on-top match identity (entities.md Result.identity_for_matching;
+# performance-design "Bulk match lookup"; infrastructure-specification Q1).
+ix_results_match = Index(
+    "ix_results_match",
+    results.c.patient_id,
+    results.c.test_type,
+    results.c.date_ordered,
+    results.c.lab,
+)
+
+# U2: the first stored use of LedgerEntry (entities.md LedgerEntry). Only
+# file-seeded (`source: file`) entries are written here (BR7.5); U4 adds
+# coordinator-made ones.
+ledger_entries = Table(
+    "ledger_entries",
+    metadata,
+    Column("entry_id", Text, primary_key=True),  # UUID4 string
+    Column("patient_id", Text, nullable=False),
+    Column("result_id", Text, nullable=True),
+    Column("test_type", Text, nullable=True),
+    Column("entry", Text, nullable=False),  # one of the 4 MarkValue literals
+    Column("source", Text, nullable=False),  # "coordinator" or "file"
+    Column("recorded_at", Text, nullable=False),  # ISO datetime
+    CheckConstraint(
+        "source IN ('coordinator', 'file')",
+        name="ck_ledger_entries_source",
+    ),
+)
+
+# U2: BR7.5's "delete every file-seeded LedgerEntry for this Result" step.
+ix_ledger_result_source = Index(
+    "ix_ledger_result_source",
+    ledger_entries.c.result_id,
+    ledger_entries.c.source,
 )

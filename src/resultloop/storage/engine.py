@@ -3,7 +3,7 @@
 Python's ``sqlite3`` driver starts transactions lazily and never sends
 ``BEGIN IMMEDIATE`` itself, so this module takes over transaction control:
 two engines on the same file, a *write* engine whose transactions begin
-``IMMEDIATE`` (used only by ``replace_all``) and a *read* engine whose
+``IMMEDIATE`` (used only by ``Repository.apply_load``) and a *read* engine whose
 transactions begin deferred. A pooled connection never moves between them.
 """
 
