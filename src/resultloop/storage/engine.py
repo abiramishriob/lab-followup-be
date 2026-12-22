@@ -17,7 +17,7 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.exc import SQLAlchemyError
 
 from resultloop.errors import StorageError
-from resultloop.storage.tables import metadata
+from resultloop.storage.tables import LEDGER_PATIENT_INDEX_SQL, metadata
 
 logger = logging.getLogger("resultloop.storage")
 
@@ -84,6 +84,8 @@ def open_storage(path: str | Path, busy_ms: int = DEFAULT_BUSY_MS) -> Storage:
     try:
         metadata.create_all(write)  # create if missing; idempotent
         with write.begin() as conn:
+            # U4: add the patient index to a database an earlier unit created.
+            conn.exec_driver_sql(LEDGER_PATIENT_INDEX_SQL)
             # Write probe: rewriting the header's user_version needs write access.
             version = conn.exec_driver_sql("PRAGMA user_version").scalar_one()
             conn.exec_driver_sql(f"PRAGMA user_version = {int(version)}")

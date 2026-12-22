@@ -11,6 +11,7 @@ Run with:
 from __future__ import annotations
 
 import logging
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI
@@ -73,6 +74,8 @@ def create_app(settings: Settings) -> FastAPI:
     app.state.settings = settings
     app.state.storage = storage
     app.state.repository = Repository(storage)
+    # BR18.5: the clock is injected so tests can fix or step it.
+    app.state.now = lambda: datetime.now(UTC)
     app.include_router(router)
     register_handlers(app)
 

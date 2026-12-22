@@ -141,7 +141,7 @@ def test_ledger_route_logs_the_template_never_the_id(client, log_lines):
     client.get("/patients/SYN-0001/ledger")
     (request_line,) = _events(log_lines(), "request")
     assert request_line["path"] == "/patients/{patient_id}/ledger"
-    assert request_line["status"] == 501
+    assert request_line["status"] == 200
     client.get("/patients/SYN-0001/nothing-here")
     assert _events(log_lines(), "request")[-1]["path"] == "unmatched"
 

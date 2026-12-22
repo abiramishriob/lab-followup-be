@@ -15,6 +15,125 @@
         "title": "ClearResponse",
         "type": "object"
       },
+      "DoneItem": {
+        "description": "One row of the Done tab (BR19.1): a closed item with its closing mark.\nNot ranked, so it has no score, reason or next step.",
+        "properties": {
+          "band": {
+            "enum": [
+              "Normal",
+              "Borderline",
+              "Abnormal",
+              "Unbanded"
+            ],
+            "title": "Band",
+            "type": "string"
+          },
+          "lab": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab"
+          },
+          "lab_range": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Range"
+          },
+          "mark": {
+            "enum": [
+              "No Action Needed",
+              "Booked",
+              "Contacted"
+            ],
+            "title": "Mark",
+            "type": "string"
+          },
+          "mark_id": {
+            "description": "Send this to DELETE /marks/{mark_id} to undo.",
+            "title": "Mark Id",
+            "type": "string"
+          },
+          "marked_at": {
+            "format": "date-time",
+            "title": "Marked At",
+            "type": "string"
+          },
+          "ordering_clinician": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ordering Clinician"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          },
+          "test_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Test Type"
+          }
+        },
+        "required": [
+          "result_id",
+          "mark_id",
+          "mark",
+          "marked_at",
+          "band"
+        ],
+        "title": "DoneItem",
+        "type": "object"
+      },
+      "DoneResponse": {
+        "properties": {
+          "items": {
+            "description": "Newest closing mark first (BR19.1).",
+            "items": {
+              "$ref": "#/components/schemas/DoneItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "DoneResponse",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "message": {
@@ -519,6 +638,35 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/done": {
+      "get": {
+        "description": "Every closed item with its closing mark, newest first (BR19.1).",
+        "operationId": "done_done_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unexpected failure; nothing stored changed."
+          }
+        },
+        "summary": "Done list"
+      }
+    },
     "/health": {
       "get": {
         "description": "Answers 200 `{status: \"ok\"}` while the back end runs. Does not touch the database (BR5.3).",
@@ -550,7 +698,7 @@
     },
     "/marks": {
       "post": {
-        "description": "Records a coordinator's mark on a Result. Answers 501 until U4 builds it.",
+        "description": "Records one coordinator mark on a Result (BR18.1). No Action Needed, Booked and Contacted close the item (BR18.2); No response never does (BR18.3). Any mark is accepted whatever the band (BR18.4). The same mark on the same Result within 2 seconds returns the existing mark and stores nothing new (BR18.5).",
         "operationId": "create_mark_marks_post",
         "requestBody": {
           "content": {
@@ -571,7 +719,27 @@
                 }
               }
             },
-            "description": "Marked."
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused: the request or file could not be used."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No stored Result has that id."
           },
           "500": {
             "content": {
@@ -582,24 +750,14 @@
               }
             },
             "description": "Unexpected failure; nothing stored changed."
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Not implemented yet (BR5.2)."
           }
         },
-        "summary": "Mark a result (built in U4)"
+        "summary": "Mark a result"
       }
     },
     "/marks/{mark_id}": {
       "delete": {
-        "description": "Undoes a mark. Answers 501 until U4 builds it.",
+        "description": "Deletes a coordinator-made mark (BR19.2, BR19.3). The item reopens or the unanswered count drops on the next read. 404 for an unknown id or a file-sourced entry, with the same wording for both (BR19.4).",
         "operationId": "undo_mark_marks__mark_id__delete",
         "parameters": [
           {
@@ -621,7 +779,17 @@
                 }
               }
             },
-            "description": "Undone."
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No coordinator mark has that id."
           },
           "500": {
             "content": {
@@ -632,24 +800,14 @@
               }
             },
             "description": "Unexpected failure; nothing stored changed."
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Not implemented yet (BR5.2)."
           }
         },
-        "summary": "Undo a mark (built in U4)"
+        "summary": "Undo a mark"
       }
     },
     "/patients/{patient_id}/ledger": {
       "get": {
-        "description": "A patient's ledger entries. Answers 501 until U4 builds it.",
+        "description": "Every mark and unanswered contact for a patient, coordinator and file entries alike, newest first (BR20.1). An unknown patient gets 200 with an empty list (BR20.2).",
         "operationId": "patient_ledger_patients__patient_id__ledger_get",
         "parameters": [
           {
@@ -671,7 +829,7 @@
                 }
               }
             },
-            "description": "The ledger."
+            "description": "Successful Response"
           },
           "500": {
             "content": {
@@ -682,19 +840,9 @@
               }
             },
             "description": "Unexpected failure; nothing stored changed."
-          },
-          "501": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorBody"
-                }
-              }
-            },
-            "description": "Not implemented yet (BR5.2)."
           }
         },
-        "summary": "Patient ledger (built in U4)"
+        "summary": "Patient ledger"
       }
     },
     "/results/clear": {
