@@ -11,11 +11,15 @@ from starlette.concurrency import run_in_threadpool
 
 from resultloop.api.schemas import (
     ClearResponse,
+    DoneItem,
+    DoneResponse,
     ErrorBody,
     Health,
+    LedgerEntry,
     LedgerResponse,
     LoadReport,
     Mark,
+    MarkRequest,
     RejectedRow,
     UndoResponse,
     WorklistItem,
@@ -31,6 +35,7 @@ router = APIRouter()
 # handler never calls build_worklist_item, so no other record's field can
 # leak into the error body.
 _RESULT_NOT_FOUND = "No result with id {result_id}."
+_MARK_NOT_FOUND = "No mark with id {mark_id}."
 
 
 def _errors(*codes: int) -> dict[int | str, dict[str, Any]]:
@@ -148,7 +153,7 @@ def worklist(request: Request, clinician: str | None = None) -> WorklistResponse
     repository = request.app.state.repository
     as_of = date.today()
     rows = repository.read_open_items(as_of, clinician)
-    counts = worklist_rules.unanswered_contacts([row["patient_id"] for row in rows])
+    counts = repository.count_unanswered_contacts([row["patient_id"] for row in rows])
     items = [
         worklist_rules.build_worklist_item(row, as_of, counts.get(row["patient_id"], 0))
         for row in rows
@@ -197,7 +202,7 @@ def result_detail(request: Request, result_id: str) -> WorklistItem | JSONRespon
     if row is None:
         return error_body(404, _RESULT_NOT_FOUND.format(result_id=result_id))
     as_of = date.today()
-    counts = worklist_rules.unanswered_contacts([row["patient_id"]])
+    counts = request.app.state.repository.count_unanswered_contacts([row["patient_id"]])
     item = worklist_rules.build_worklist_item(row, as_of, counts.get(row["patient_id"], 0))
     return WorklistItem(**item)
 
@@ -205,43 +210,77 @@ def result_detail(request: Request, result_id: str) -> WorklistItem | JSONRespon
 @router.post(
     "/marks",
     status_code=201,
-    response_model=None,
-    summary="Mark a result (built in U4)",
-    description="Records a coordinator's mark on a Result. Answers 501 until U4 builds it.",
-    responses={201: {"model": Mark, "description": "Marked."}, **_errors(500, 501)},
-    openapi_extra={
-        "requestBody": {
-            "required": True,
-            "content": {
-                "application/json": {"schema": {"$ref": "#/components/schemas/MarkRequest"}}
-            },
-        }
+    response_model=Mark,
+    summary="Mark a result",
+    description=(
+        "Records one coordinator mark on a Result (BR18.1). No Action Needed, Booked and "
+        "Contacted close the item (BR18.2); No response never does (BR18.3). Any mark is "
+        "accepted whatever the band (BR18.4). The same mark on the same Result within 2 "
+        "seconds returns the existing mark and stores nothing new (BR18.5)."
+    ),
+    responses={
+        404: {"model": ErrorBody, "description": "No stored Result has that id."},
+        **_errors(400, 500),
     },
 )
-def create_mark() -> JSONResponse:
-    # Takes no validated parameters, so it always answers 501, never a 400.
-    return _not_built()
+def create_mark(request: Request, body: MarkRequest) -> Mark | JSONResponse:
+    saved = request.app.state.repository.insert_mark(
+        body.result_id, body.mark, request.app.state.now()
+    )
+    if saved is None:
+        return error_body(404, _RESULT_NOT_FOUND.format(result_id=body.result_id))
+    return Mark(
+        mark_id=saved["entry_id"],
+        result_id=saved["result_id"],
+        mark=saved["entry"],
+        marked_at=saved["recorded_at"],
+    )
 
 
 @router.delete(
     "/marks/{mark_id}",
     status_code=200,
-    response_model=None,
-    summary="Undo a mark (built in U4)",
-    description="Undoes a mark. Answers 501 until U4 builds it.",
-    responses={200: {"model": UndoResponse, "description": "Undone."}, **_errors(500, 501)},
+    response_model=UndoResponse,
+    summary="Undo a mark",
+    description=(
+        "Deletes a coordinator-made mark (BR19.2, BR19.3). The item reopens or the unanswered "
+        "count drops on the next read. 404 for an unknown id or a file-sourced entry, with the "
+        "same wording for both (BR19.4)."
+    ),
+    responses={
+        404: {"model": ErrorBody, "description": "No coordinator mark has that id."},
+        **_errors(500),
+    },
 )
-def undo_mark(mark_id: str) -> JSONResponse:
-    return _not_built()
+def undo_mark(request: Request, mark_id: str) -> UndoResponse | JSONResponse:
+    if not request.app.state.repository.delete_mark(mark_id):
+        return error_body(404, _MARK_NOT_FOUND.format(mark_id=mark_id))
+    return UndoResponse(undone=True)
+
+
+@router.get(
+    "/done",
+    response_model=DoneResponse,
+    summary="Done list",
+    description="Every closed item with its closing mark, newest first (BR19.1).",
+    responses=_errors(500),
+)
+def done(request: Request) -> DoneResponse:
+    rows = request.app.state.repository.read_done_items()
+    return DoneResponse(items=[DoneItem(**row) for row in rows])
 
 
 @router.get(
     "/patients/{patient_id}/ledger",
     status_code=200,
-    response_model=None,
-    summary="Patient ledger (built in U4)",
-    description="A patient's ledger entries. Answers 501 until U4 builds it.",
-    responses={200: {"model": LedgerResponse, "description": "The ledger."}, **_errors(500, 501)},
+    response_model=LedgerResponse,
+    summary="Patient ledger",
+    description=(
+        "Every mark and unanswered contact for a patient, coordinator and file entries alike, "
+        "newest first (BR20.1). An unknown patient gets 200 with an empty list (BR20.2)."
+    ),
+    responses=_errors(500),
 )
-def patient_ledger(patient_id: str) -> JSONResponse:
-    return _not_built()
+def patient_ledger(request: Request, patient_id: str) -> LedgerResponse:
+    entries = request.app.state.repository.read_ledger(patient_id)
+    return LedgerResponse(patient_id=patient_id, entries=[LedgerEntry(**e) for e in entries])

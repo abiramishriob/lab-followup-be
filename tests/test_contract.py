@@ -28,6 +28,7 @@ def test_every_endpoint_is_declared_with_its_fields(client):
         ("/results/{result_id}", "get"),
         ("/marks", "post"),
         ("/marks/{mark_id}", "delete"),
+        ("/done", "get"),
         ("/patients/{patient_id}/ledger", "get"),
     }
     assert {(p, m) for p, ops in paths.items() for m in ops} == expected
@@ -65,6 +66,11 @@ def test_every_endpoint_is_declared_with_its_fields(client):
     assert set(components["ScorePartSchema"]["properties"]) == {"part", "points"}
     assert set(components["MarkRequest"]["properties"]) == {"result_id", "mark"}
     assert set(components["Mark"]["properties"]) == {"mark_id", "result_id", "mark", "marked_at"}
+    assert set(components["DoneResponse"]["properties"]) == {"items"}
+    assert set(components["DoneItem"]["properties"]) == {
+        "result_id", "mark_id", "mark", "marked_at", "patient_name", "test_type", "band",
+        "lab", "lab_range", "ordering_clinician",
+    }  # fmt: skip
     assert set(components["LedgerResponse"]["properties"]) == {"patient_id", "entries"}
     assert set(components["LedgerEntry"]["properties"]) == {
         "entry_id", "patient_id", "result_id", "test_type", "entry", "source", "recorded_at",
@@ -76,9 +82,12 @@ def test_every_endpoint_is_declared_with_its_fields(client):
     assert paths["/marks"]["post"]["requestBody"]["content"]["application/json"]["schema"] == {
         "$ref": "#/components/schemas/MarkRequest"
     }
-    for path in ("/results/clear", "/marks", "/marks/{mark_id}", "/patients/{patient_id}/ledger"):
+    # Only Clear is still declared and not built (U2 builds Clear as a load mode).
+    for operation in paths["/results/clear"].values():
+        assert "501" in operation["responses"]
+    for path in ("/marks", "/marks/{mark_id}", "/done", "/patients/{patient_id}/ledger"):
         for operation in paths[path].values():
-            assert "501" in operation["responses"]
+            assert "501" not in operation["responses"]
 
 
 def test_committed_openapi_json_equals_the_generated_one():

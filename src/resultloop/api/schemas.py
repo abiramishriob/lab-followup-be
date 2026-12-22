@@ -151,6 +151,30 @@ class Mark(_Shape):
     marked_at: datetime
 
 
+ClosingMarkValue = Literal["No Action Needed", "Booked", "Contacted"]
+
+
+class DoneItem(_Shape):
+    """One row of the Done tab (BR19.1): a closed item with its closing mark.
+    Not ranked, so it has no score, reason or next step.
+    """
+
+    result_id: str
+    mark_id: str = Field(description="Send this to DELETE /marks/{mark_id} to undo.")
+    mark: ClosingMarkValue
+    marked_at: datetime
+    patient_name: str | None = None
+    test_type: str | None = None
+    band: Literal["Normal", "Borderline", "Abnormal", "Unbanded"]
+    lab: str | None = None
+    lab_range: str | None = None
+    ordering_clinician: str | None = None
+
+
+class DoneResponse(_Shape):
+    items: list[DoneItem] = Field(description="Newest closing mark first (BR19.1).")
+
+
 class LedgerEntry(_Shape):
     entry_id: str
     patient_id: str

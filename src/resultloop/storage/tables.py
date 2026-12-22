@@ -88,9 +88,18 @@ ledger_entries = Table(
     ),
 )
 
+# U4: the patient-keyed reads (BR20.1 ledger view, BR20.4 unanswered count).
+# `engine.open_storage` also runs this as CREATE INDEX IF NOT EXISTS, because
+# `create_all` does not add an index to a table that already exists.
+LEDGER_PATIENT_INDEX_SQL = (
+    "CREATE INDEX IF NOT EXISTS ix_ledger_patient ON ledger_entries (patient_id)"
+)
+
 # U2: BR7.5's "delete every file-seeded LedgerEntry for this Result" step.
 ix_ledger_result_source = Index(
     "ix_ledger_result_source",
     ledger_entries.c.result_id,
     ledger_entries.c.source,
 )
+
+ix_ledger_patient = Index("ix_ledger_patient", ledger_entries.c.patient_id)

@@ -164,3 +164,21 @@ def test_unwritable_path_fails_start_up_naming_the_path(tmp_path: Path):
         open_storage(path)
     assert str(path) in str(excinfo.value)
     assert "RESULTLOOP_DB_PATH" in str(excinfo.value)
+
+
+def test_start_adds_the_patient_index_to_a_database_that_lacks_it(tmp_path: Path):
+    """U4: `create_all` skips existing tables, so start-up adds ix_ledger_patient itself."""
+    path = tmp_path / "old.db"
+    storage = open_storage(path)
+    with storage.write.begin() as conn:
+        conn.exec_driver_sql("DROP INDEX ix_ledger_patient")
+    storage.write.dispose()
+    storage.read.dispose()
+
+    reopened = open_storage(path)  # twice is fine: the statement is idempotent
+    try:
+        names = {i["name"] for i in inspect(reopened.read).get_indexes("ledger_entries")}
+        assert "ix_ledger_patient" in names
+    finally:
+        reopened.write.dispose()
+        reopened.read.dispose()
