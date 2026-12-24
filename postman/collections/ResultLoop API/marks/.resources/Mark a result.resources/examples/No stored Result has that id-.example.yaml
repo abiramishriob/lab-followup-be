@@ -1,0 +1,26 @@
+$kind: http-example
+name: No stored Result has that id.
+request:
+  url: "{{baseUrl}}/marks"
+  method: POST
+  headers:
+    Accept: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "result_id": "string",
+        "mark": "Contacted"
+      }
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "string"
+      }
+order: 3000

@@ -1,0 +1,14 @@
+$kind: http-request
+description: Deletes a coordinator-made mark (BR19.2, BR19.3). The item reopens or the unanswered count drops on the next read. 404 for an unknown id or a file-sourced entry, with the same wording for both (BR19.4).
+url: "{{baseUrl}}/marks/:mark_id"
+method: DELETE
+headers:
+  Accept: application/json
+pathVariables:
+  - key: mark_id
+    value: "{{markId}}"
+    disabled: false
+    description: "(Required) "
+settings: {}
+examples: ./.resources/Undo a mark.resources/examples
+order: 2000

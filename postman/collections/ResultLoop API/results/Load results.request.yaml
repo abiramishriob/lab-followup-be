@@ -1,0 +1,21 @@
+$kind: http-request
+description: Loads a CSV results file with a `patient_id` header and a `mode` (`clear_existing` or `add_on_top`, BR7.1). `clear_existing` replaces every stored Result (BR7.2); `add_on_top` matches each row to a stored Result by patient_id, test_type, date_ordered and lab and merges non-blank fields onto it (BR7.3, BR7.4). A row with a blank `patient_id` is rejected and the load continues (BR8.5). Files over 5 MB or 5,000 data rows are refused (BR8.4). A failed load changes nothing (BR8.6).
+url: "{{baseUrl}}/results/load"
+method: POST
+headers:
+  Content-Type: multipart/form-data
+  Accept: application/json
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src: "postman/data/load-test-results.csv"
+      description: (Required) The CSV results file (synthetic data only).
+    - type: text
+      key: mode
+      value: add_on_top
+      description: (Required) clear_existing removes all stored Results, Marks and LedgerEntries before the file's rows are stored (BR7.2); add_on_top keeps everything stored and matches duplicates (BR7.3). (This can only be one of clear_existing,add_on_top)
+settings: {}
+examples: ./.resources/Load results.resources/examples
+order: 100

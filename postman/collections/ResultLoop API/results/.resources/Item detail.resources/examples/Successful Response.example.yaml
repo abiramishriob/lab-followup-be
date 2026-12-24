@@ -1,0 +1,51 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/results/:result_id"
+  method: GET
+  headers:
+    Accept: application/json
+  pathVariables:
+    - key: result_id
+      value: string
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "result_id": "string",
+        "patient_id": "string",
+        "patient_name": "string",
+        "test_type": "string",
+        "value": "string",
+        "unit": "string",
+        "score": 9339,
+        "reason": "string",
+        "next_step": "string",
+        "band": "Borderline",
+        "date_ordered": "string",
+        "days_overdue": 5209,
+        "lab": "string",
+        "lab_range": "string",
+        "ordering_clinician": "string",
+        "score_parts": [
+          {
+            "part": "Band",
+            "points": 4290
+          },
+          {
+            "part": "Days overdue",
+            "points": 9722
+          }
+        ],
+        "unanswered_contacts": 1006
+      }
+order: 1000

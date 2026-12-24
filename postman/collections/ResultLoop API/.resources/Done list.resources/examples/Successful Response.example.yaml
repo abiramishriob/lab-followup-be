@@ -1,0 +1,46 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/done"
+  method: GET
+  headers:
+    Accept: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "items": [
+          {
+            "result_id": "string",
+            "mark_id": "string",
+            "mark": "Booked",
+            "marked_at": "1970-09-01T02:38:28.937Z",
+            "band": "Normal",
+            "lab": "string",
+            "lab_range": "string",
+            "ordering_clinician": "string",
+            "patient_name": "string",
+            "test_type": "string"
+          },
+          {
+            "result_id": "string",
+            "mark_id": "string",
+            "mark": "No Action Needed",
+            "marked_at": "1950-01-28T21:49:22.319Z",
+            "band": "Borderline",
+            "lab": "string",
+            "lab_range": "string",
+            "ordering_clinician": "string",
+            "patient_name": "string",
+            "test_type": "string"
+          }
+        ]
+      }
+order: 1000

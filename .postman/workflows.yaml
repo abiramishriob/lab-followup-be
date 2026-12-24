@@ -1,0 +1,4 @@
+workflows:
+  syncSpecToCollection:
+    - spec: ../openapi.json
+      collection: ../postman/collections/ResultLoop API

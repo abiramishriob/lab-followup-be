@@ -1,0 +1,18 @@
+$kind: http-request
+description: Every open Result (BR12.1-BR12.6), banded (BR11.1), scored and reasoned (BR14, BR16), in BR15.1 order, plus `results_stored` so an empty list can say why (BR17.2). An optional `clinician` query parameter narrows the list to one ordering_clinician, keeping the ranked order (BR17.1); omitted or `All` returns every clinician's items.
+url: "{{baseUrl}}/worklist"
+method: GET
+headers:
+  Accept: application/json
+settings: {}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+      const body = pm.response.json();
+      if (Array.isArray(body.items) && body.items.length > 0) {
+        pm.collectionVariables.set('resultId', body.items[0].result_id);
+      }
+    language: text/javascript
+examples: ./.resources/Worklist.resources/examples
+order: 500

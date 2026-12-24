@@ -1,0 +1,27 @@
+$kind: http-example
+name: No coordinator mark has that id.
+request:
+  url: "{{baseUrl}}/marks/:mark_id"
+  method: DELETE
+  headers:
+    Accept: application/json
+  pathVariables:
+    - key: mark_id
+      value: string
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 404
+  statusText: Not Found
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "string"
+      }
+order: 2000

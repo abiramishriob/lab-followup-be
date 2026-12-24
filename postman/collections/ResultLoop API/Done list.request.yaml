@@ -1,0 +1,9 @@
+$kind: http-request
+description: Every closed item with its closing mark, newest first (BR19.1).
+url: "{{baseUrl}}/done"
+method: GET
+headers:
+  Accept: application/json
+settings: {}
+examples: ./.resources/Done list.resources/examples
+order: 1000

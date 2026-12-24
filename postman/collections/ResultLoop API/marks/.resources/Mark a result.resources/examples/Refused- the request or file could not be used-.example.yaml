@@ -1,0 +1,26 @@
+$kind: http-example
+name: "Refused: the request or file could not be used."
+request:
+  url: "{{baseUrl}}/marks"
+  method: POST
+  headers:
+    Accept: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "result_id": "string",
+        "mark": "Contacted"
+      }
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "string"
+      }
+order: 2000

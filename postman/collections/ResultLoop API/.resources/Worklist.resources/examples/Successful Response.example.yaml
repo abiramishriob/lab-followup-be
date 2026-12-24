@@ -1,0 +1,81 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/worklist?clinician=string"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    clinician: string
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "items": [
+          {
+            "result_id": "string",
+            "patient_id": "string",
+            "patient_name": "string",
+            "test_type": "string",
+            "value": "string",
+            "unit": "string",
+            "score": 7609,
+            "reason": "string",
+            "next_step": "string",
+            "band": "Abnormal",
+            "date_ordered": "string",
+            "days_overdue": 125,
+            "lab": "string",
+            "lab_range": "string",
+            "ordering_clinician": "string",
+            "score_parts": [
+              {
+                "part": "Test weight",
+                "points": 6065
+              },
+              {
+                "part": "Unanswered contacts",
+                "points": 8958
+              }
+            ],
+            "unanswered_contacts": 2658
+          },
+          {
+            "result_id": "string",
+            "patient_id": "string",
+            "patient_name": "string",
+            "test_type": "string",
+            "value": "string",
+            "unit": "string",
+            "score": 5256,
+            "reason": "string",
+            "next_step": "string",
+            "band": "Abnormal",
+            "date_ordered": "string",
+            "days_overdue": 1717,
+            "lab": "string",
+            "lab_range": "string",
+            "ordering_clinician": "string",
+            "score_parts": [
+              {
+                "part": "Missing information",
+                "points": 4218
+              },
+              {
+                "part": "Unanswered contacts",
+                "points": 950
+              }
+            ],
+            "unanswered_contacts": 5951
+          }
+        ],
+        "results_stored": 4934
+      }
+order: 1000
