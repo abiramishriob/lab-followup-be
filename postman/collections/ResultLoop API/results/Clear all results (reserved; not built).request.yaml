@@ -1,0 +1,9 @@
+$kind: http-request
+description: Reserved for a future unit that needs clearing as its own call. U2 builds Clear existing as `mode=clear_existing` on `POST /results/load` instead (BR7.1, BR7.2), so this endpoint still answers 501 and changes nothing.
+url: "{{baseUrl}}/results/clear"
+method: POST
+headers:
+  Accept: application/json
+settings: {}
+examples: ./.resources/Clear all results (reserved; not built).resources/examples
+order: 1000

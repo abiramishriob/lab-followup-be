@@ -1,0 +1,14 @@
+$kind: http-request
+description: 'Answers 200 `{status: "ok"}` while the back end runs. Does not touch the database (BR5.3).'
+url: "{{baseUrl}}/health"
+method: GET
+headers:
+  Accept: application/json
+settings: {}
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('status is 200', () => pm.response.to.have.status(200));
+    language: text/javascript
+examples: ./.resources/Health check.resources/examples
+order: 2000

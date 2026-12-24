@@ -1,0 +1,22 @@
+$kind: http-example
+name: Unexpected failure; nothing stored changed.
+request:
+  url: "{{baseUrl}}/results/clear"
+  method: POST
+  headers:
+    Accept: application/json
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 500
+  statusText: Internal Server Error
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "string"
+      }
+order: 2000

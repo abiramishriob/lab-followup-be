@@ -1,0 +1,14 @@
+$kind: http-request
+description: One Result by id, in the same WorklistItem shape as a worklist row (BR17.3), open or not (Q1). 404 when the id does not name a stored Result.
+url: "{{baseUrl}}/results/:result_id"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: result_id
+    value: "{{resultId}}"
+    disabled: false
+    description: "(Required) "
+settings: {}
+examples: ./.resources/Item detail.resources/examples
+order: 3000

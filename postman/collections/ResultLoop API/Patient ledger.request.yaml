@@ -1,0 +1,14 @@
+$kind: http-request
+description: Every mark and unanswered contact for a patient, coordinator and file entries alike, newest first (BR20.1). An unknown patient gets 200 with an empty list (BR20.2).
+url: "{{baseUrl}}/patients/:patient_id/ledger"
+method: GET
+headers:
+  Accept: application/json
+pathVariables:
+  - key: patient_id
+    value: SYN-0002
+    disabled: false
+    description: "(Required) "
+settings: {}
+examples: ./.resources/Patient ledger.resources/examples
+order: 4000

@@ -1,0 +1,28 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/marks"
+  method: POST
+  headers:
+    Accept: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "result_id": "string",
+        "mark": "Contacted"
+      }
+response:
+  statusCode: 201
+  statusText: Created
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "mark_id": "string",
+        "result_id": "string",
+        "mark": "No Action Needed",
+        "marked_at": "2017-04-27T07:56:10.836Z"
+      }
+order: 1000

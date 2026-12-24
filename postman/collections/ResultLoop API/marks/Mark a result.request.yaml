@@ -1,0 +1,25 @@
+$kind: http-request
+description: Records one coordinator mark on a Result (BR18.1). No Action Needed, Booked and Contacted close the item (BR18.2); No response never does (BR18.3). Any mark is accepted whatever the band (BR18.4). The same mark on the same Result within 2 seconds returns the existing mark and stores nothing new (BR18.5).
+url: "{{baseUrl}}/marks"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+body:
+  type: json
+  content: |-
+    {
+      "result_id": "{{resultId}}",
+      "mark": "Contacted"
+    }
+settings: {}
+scripts:
+  - type: afterResponse
+    code: |-
+      if (pm.response.code === 201) {
+        const body = pm.response.json();
+        pm.collectionVariables.set('markId', body.mark_id);
+      }
+    language: text/javascript
+examples: ./.resources/Mark a result.resources/examples
+order: 1000

@@ -1,0 +1,24 @@
+$kind: http-example
+name: Unexpected failure; nothing stored changed.
+request:
+  url: "{{baseUrl}}/worklist?clinician=string"
+  method: GET
+  headers:
+    Accept: application/json
+  queryParams:
+    clinician: string
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 500
+  statusText: Internal Server Error
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "string"
+      }
+order: 2000

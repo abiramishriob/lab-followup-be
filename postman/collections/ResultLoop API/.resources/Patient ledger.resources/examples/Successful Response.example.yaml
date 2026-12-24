@@ -1,0 +1,46 @@
+$kind: http-example
+request:
+  url: "{{baseUrl}}/patients/:patient_id/ledger"
+  method: GET
+  headers:
+    Accept: application/json
+  pathVariables:
+    - key: patient_id
+      value: string
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 200
+  statusText: OK
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "patient_id": "string",
+        "entries": [
+          {
+            "entry_id": "string",
+            "patient_id": "string",
+            "result_id": "string",
+            "test_type": "string",
+            "entry": "Booked",
+            "source": "coordinator",
+            "recorded_at": "1956-07-08T14:25:34.639Z"
+          },
+          {
+            "entry_id": "string",
+            "patient_id": "string",
+            "result_id": "string",
+            "test_type": "string",
+            "entry": "No response",
+            "source": "file",
+            "recorded_at": "1966-01-23T16:26:31.975Z"
+          }
+        ]
+      }
+order: 1000

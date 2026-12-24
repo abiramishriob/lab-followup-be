@@ -1,0 +1,30 @@
+$kind: http-example
+name: "Refused: the request or file could not be used."
+request:
+  url: "{{baseUrl}}/results/load"
+  method: POST
+  headers:
+    Accept: application/json
+  body:
+    type: formdata
+    content:
+      - type: file
+        key: file
+        src: ""
+        description: (Required) The CSV results file (synthetic data only).
+      - type: text
+        key: mode
+        value: clear_existing
+        description: (Required) clear_existing removes all stored Results, Marks and LedgerEntries before the file's rows are stored (BR7.2); add_on_top keeps everything stored and matches duplicates (BR7.3). (This can only be one of clear_existing,add_on_top)
+response:
+  statusCode: 400
+  statusText: Bad Request
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "string"
+      }
+order: 2000

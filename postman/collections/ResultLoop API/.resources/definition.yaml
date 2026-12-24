@@ -1,0 +1,6 @@
+$kind: collection
+description: Shared contract between the ResultLoop front end and back end. Synthetic data only. Bands are demo sorting labels from the team catalogue, never a clinical judgement.
+variables:
+  baseUrl: http://localhost:8000
+  resultId: ""
+  markId: ""

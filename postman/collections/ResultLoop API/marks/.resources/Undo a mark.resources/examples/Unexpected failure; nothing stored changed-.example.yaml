@@ -1,0 +1,27 @@
+$kind: http-example
+name: Unexpected failure; nothing stored changed.
+request:
+  url: "{{baseUrl}}/marks/:mark_id"
+  method: DELETE
+  headers:
+    Accept: application/json
+  pathVariables:
+    - key: mark_id
+      value: string
+      disabled: false
+      description: "(Required) "
+  body:
+    type: text
+    content: ""
+response:
+  statusCode: 500
+  statusText: Internal Server Error
+  headers:
+    Content-Type: application/json
+  body:
+    type: json
+    content: |-
+      {
+        "message": "string"
+      }
+order: 3000
